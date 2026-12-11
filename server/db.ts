@@ -8,7 +8,12 @@ import { generateId } from './security.ts';
 export const CLASS_GROUP_ID = 'class_group_main';
 
 function resolveWritableDbPath(): string {
-  const bundledDir = path.resolve(process.cwd(), 'data');
+  const cwdDir = path.resolve(process.cwd(), 'data');
+  const modDir = path.resolve(import.meta.dirname, '..', 'data');
+  const bundledDir =
+    fs.existsSync(path.join(cwdDir, 'magic-chat.db')) || !fs.existsSync(path.join(modDir, 'magic-chat.db'))
+      ? cwdDir
+      : modDir;
   const bundledDb = path.join(bundledDir, 'magic-chat.db');
 
   let bundledWritable = false;
@@ -19,6 +24,8 @@ function resolveWritableDbPath(): string {
     fs.accessSync(bundledDir, fs.constants.W_OK);
     if (fs.existsSync(bundledDb)) {
       fs.accessSync(bundledDb, fs.constants.W_OK);
+      const fd = fs.openSync(bundledDb, 'r+');
+      fs.closeSync(fd);
     }
     bundledWritable = true;
   } catch {

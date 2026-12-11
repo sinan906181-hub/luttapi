@@ -171,6 +171,17 @@ export function csrfCookieGuard(req: Request, res: Response, next: NextFunction)
     return;
   }
 
+  if (
+    req.path === '/auth/login' ||
+    req.path === '/auth/admin/login' ||
+    req.path === '/auth/admin/bootstrap' ||
+    req.path === '/auth/register-request' ||
+    req.path === '/auth/logout'
+  ) {
+    next();
+    return;
+  }
+
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
     next();

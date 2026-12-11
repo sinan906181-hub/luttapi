@@ -39,8 +39,13 @@ export function AdminLoginView({
         setStatus(res);
         setEmail(res.email);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to reach the MAGIC CHAT backend server.'
+        );
         setStatus({ configured: true, email: 'admin@gmail.com', envManaged: false });
       });
     return () => {

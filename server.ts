@@ -23,6 +23,9 @@ async function startServer(): Promise<void> {
   app.use(cookieParser());
   app.use('/api', csrfCookieGuard);
   app.use('/api', createApiRouter());
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
 
   app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error('Unhandled request error:', req.method, req.originalUrl, err);

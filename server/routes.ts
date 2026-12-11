@@ -218,6 +218,8 @@ export function createApiRouter(): express.Router {
     max: 50,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: false,
+    keyGenerator: (req) => req.ip || req.socket?.remoteAddress || 'global',
     message: { error: 'Too many login attempts. Please wait a few minutes and try again.' },
   });
 
@@ -226,6 +228,8 @@ export function createApiRouter(): express.Router {
     max: 100,
     standardHeaders: true,
     legacyHeaders: false,
+    validate: false,
+    keyGenerator: (req) => req.ip || req.socket?.remoteAddress || 'global',
     message: { error: 'You are sending messages too quickly. Please slow down.' },
   });
 

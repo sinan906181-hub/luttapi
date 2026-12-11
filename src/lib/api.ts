@@ -50,7 +50,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, 'Something went wrong. Please try again.');
+    throw new ApiError(res.status, `Server request failed (HTTP ${res.status}). Please try again.`);
   }
 
   return (await res.text()) as unknown as T;
