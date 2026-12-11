@@ -2,7 +2,9 @@ node_modules/
 build/
 dist/
 coverage/
-data/
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
 .DS_Store
 *.log
 .env*

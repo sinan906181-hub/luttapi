@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, HelpCircle, Lock, ShieldCheck, User, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, HelpCircle, Lock, User, UserPlus } from 'lucide-react';
 import { apiFetch, ApiError, setAuthToken } from '../lib/api';
 import type { AppSettings, AuthUser } from '../types';
 import { BrandLogo } from './Avatar';
@@ -8,14 +8,12 @@ interface StudentLoginViewProps {
   settings: AppSettings;
   noticeBanner?: string | null;
   onSuccess: (user: AuthUser) => void;
-  onGoAdminLogin: () => void;
 }
 
 export function StudentLoginView({
   settings,
   noticeBanner,
   onSuccess,
-  onGoAdminLogin,
 }: StudentLoginViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
@@ -362,20 +360,6 @@ export function StudentLoginView({
               Accounts are issued exclusively by your classroom administrator.
             </p>
           </div>
-        </div>
-
-        <div className="mt-4 flex flex-col items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onGoAdminLogin}
-            className="w-full h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>Open Admin Panel</span>
-            <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-              (Ctrl+Shift+E)
-            </span>
-          </button>
         </div>
       </div>
     </div>

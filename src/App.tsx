@@ -257,7 +257,6 @@ function MagicChatShell() {
         setUser(studentUser);
         navigate('/');
       }}
-      onGoAdminLogin={() => navigate('/admin/login')}
     />
   );
 }

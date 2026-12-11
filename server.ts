@@ -3,7 +3,6 @@ import http from 'node:http';
 import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import { csrfCookieGuard } from './server/auth.ts';
 import { cleanupExpiredSessions } from './server/db.ts';
 import { setupRealtimeServer } from './server/realtime.ts';
@@ -25,6 +24,16 @@ async function startServer(): Promise<void> {
   app.use('/api', csrfCookieGuard);
   app.use('/api', createApiRouter());
 
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Unhandled request error:', req.method, req.originalUrl, err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({ error: 'Server error while processing request.' });
+      return;
+    }
+    res.status(500).send('Internal Server Error');
+  });
+
   // Clean expired sessions every 30 minutes
   cleanupExpiredSessions();
   setInterval(cleanupExpiredSessions, 30 * 60 * 1000).unref();
@@ -34,6 +43,7 @@ async function startServer(): Promise<void> {
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -47,7 +57,7 @@ async function startServer(): Promise<void> {
     });
   }
 
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`MAGIC CHAT server listening on http://0.0.0.0:${PORT}`);
   });

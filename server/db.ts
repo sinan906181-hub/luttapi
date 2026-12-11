@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AppSettings, AuditLogRecord, ThemeMode, ThemePresetKey } from '../src/types.ts';
@@ -6,16 +7,45 @@ import { generateId } from './security.ts';
 
 export const CLASS_GROUP_ID = 'class_group_main';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function resolveWritableDbPath(): string {
+  const bundledDir = path.resolve(process.cwd(), 'data');
+  const bundledDb = path.join(bundledDir, 'magic-chat.db');
+
+  let bundledWritable = false;
+  try {
+    if (!fs.existsSync(bundledDir)) {
+      fs.mkdirSync(bundledDir, { recursive: true });
+    }
+    fs.accessSync(bundledDir, fs.constants.W_OK);
+    if (fs.existsSync(bundledDb)) {
+      fs.accessSync(bundledDb, fs.constants.W_OK);
+    }
+    bundledWritable = true;
+  } catch {
+    bundledWritable = false;
+  }
+
+  if (bundledWritable) {
+    return bundledDb;
+  }
+
+  const runtimeDir = path.join(os.tmpdir(), 'magic-chat-data');
+  if (!fs.existsSync(runtimeDir)) {
+    fs.mkdirSync(runtimeDir, { recursive: true });
+  }
+  const runtimeDb = path.join(runtimeDir, 'magic-chat.db');
+  if (!fs.existsSync(runtimeDb) && fs.existsSync(bundledDb)) {
+    fs.copyFileSync(bundledDb, runtimeDb);
+  }
+  return runtimeDb;
 }
 
-const DB_PATH = path.join(DATA_DIR, 'magic-chat.db');
+const DB_PATH = resolveWritableDbPath();
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
-  PRAGMA journal_mode = WAL;
+  PRAGMA journal_mode = DELETE;
+  PRAGMA busy_timeout = 5000;
   PRAGMA foreign_keys = ON;
 
   CREATE TABLE IF NOT EXISTS admins (
