@@ -19,6 +19,23 @@ export function getAuthToken(): string | null {
   return inMemoryToken;
 }
 
+const rawApiBase = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return rawApiBase ? `${rawApiBase}${normalized}` : normalized;
+}
+
+export function getApiBaseOrigin(): string | null {
+  if (!rawApiBase) return null;
+  try {
+    return new URL(rawApiBase).toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
@@ -30,7 +47,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
     credentials: 'include',
@@ -50,6 +67,12 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
 
   if (!res.ok) {
+    if (res.status === 404) {
+      throw new ApiError(
+        404,
+        'Backend API unavailable (HTTP 404). Make sure the Node server is running for this deployment.'
+      );
+    }
     throw new ApiError(res.status, `Server request failed (HTTP ${res.status}). Please try again.`);
   }
 

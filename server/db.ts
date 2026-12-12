@@ -8,6 +8,27 @@ import { generateId } from './security.ts';
 export const CLASS_GROUP_ID = 'class_group_main';
 
 function resolveWritableDbPath(): string {
+  const customDbPath = (process.env.DATABASE_PATH || '').trim();
+  if (customDbPath) {
+    try {
+      const resolvedCustom = path.resolve(customDbPath);
+      const customDir = path.dirname(resolvedCustom);
+      if (!fs.existsSync(customDir)) {
+        fs.mkdirSync(customDir, { recursive: true });
+      }
+      if (!fs.existsSync(resolvedCustom)) {
+        const cwdSeed = path.resolve(process.cwd(), 'data', 'magic-chat.db');
+        if (fs.existsSync(cwdSeed)) {
+          fs.copyFileSync(cwdSeed, resolvedCustom);
+        }
+      }
+      fs.accessSync(customDir, fs.constants.W_OK);
+      return resolvedCustom;
+    } catch (err) {
+      console.warn('DATABASE_PATH is not writable, falling back to default path:', err);
+    }
+  }
+
   const cwdDir = path.resolve(process.cwd(), 'data');
   const modDir = path.resolve(import.meta.dirname, '..', 'data');
   const bundledDir =
@@ -49,6 +70,16 @@ function resolveWritableDbPath(): string {
 
 const DB_PATH = resolveWritableDbPath();
 export const db = new DatabaseSync(DB_PATH);
+
+export function getDbHealth(): { ok: boolean; hasAdmin: boolean; studentCount: number } {
+  const adminRow = db.prepare('SELECT COUNT(*) AS cnt FROM admins').get() as { cnt: number };
+  const studentRow = db.prepare('SELECT COUNT(*) AS cnt FROM students').get() as { cnt: number };
+  return {
+    ok: true,
+    hasAdmin: adminRow.cnt > 0,
+    studentCount: Number(studentRow.cnt),
+  };
+}
 
 db.exec(`
   PRAGMA journal_mode = DELETE;

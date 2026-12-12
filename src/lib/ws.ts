@@ -1,4 +1,4 @@
-import { getAuthToken } from './api';
+import { getApiBaseOrigin, getAuthToken } from './api';
 import type { AnnouncementRecord, AppSettings, MessageReaction, MessageRecord, StudentStatus } from '../types';
 
 export type WsEvent =
@@ -74,9 +74,17 @@ class RealtimeClient {
       return;
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const apiBase = getApiBaseOrigin();
+    let url: string;
+    if (apiBase) {
+      const parsed = new URL(apiBase);
+      const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+      url = `${wsProto}//${parsed.host}/ws`;
+    } else {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      url = `${protocol}//${window.location.host}/ws`;
+    }
     const token = getAuthToken();
-    const url = `${protocol}//${window.location.host}/ws`;
     const socket = new WebSocket(url);
     this.ws = socket;
 

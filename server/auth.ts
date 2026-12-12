@@ -106,21 +106,27 @@ export function createSession(params: {
   return { token, expiresAt };
 }
 
+function isHttpsRequest(req: Request): boolean {
+  if (req.secure) return true;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') return true;
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  return origin.startsWith('https://');
+}
+
 export function setSessionCookie(
   res: Response,
   req: Request,
   token: string,
   rememberMe: boolean
 ): void {
-  const isSecureContext =
-    req.secure ||
-    req.headers['x-forwarded-proto'] === 'https' ||
-    req.hostname === 'localhost' ||
-    req.hostname === '127.0.0.1';
-
+  const isHttps = isHttpsRequest(req);
   const parts = [`${COOKIE_NAME}=${encodeURIComponent(token)}`, 'Path=/', 'HttpOnly'];
 
-  if (isSecureContext) {
+  if (isHttps) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');
   } else {
     parts.push('SameSite=Lax');
@@ -134,14 +140,9 @@ export function setSessionCookie(
 }
 
 export function clearSessionCookie(res: Response, req: Request): void {
-  const isSecureContext =
-    req.secure ||
-    req.headers['x-forwarded-proto'] === 'https' ||
-    req.hostname === 'localhost' ||
-    req.hostname === '127.0.0.1';
-
+  const isHttps = isHttpsRequest(req);
   const parts = [`${COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'Max-Age=0'];
-  if (isSecureContext) {
+  if (isHttps) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');
   } else {
     parts.push('SameSite=Lax');

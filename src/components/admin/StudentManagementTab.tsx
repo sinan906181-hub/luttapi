@@ -15,7 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiFetch, ApiError, getAuthToken } from '../../lib/api';
+import { apiFetch, ApiError, getAuthToken, resolveApiUrl } from '../../lib/api';
 import type { AdminStudentRecord, StudentStatus } from '../../types';
 import { Avatar } from '../Avatar';
 
@@ -338,7 +338,7 @@ export function StudentManagementTab({ onDataChanged }: StudentManagementTabProp
   async function handleExportCsv() {
     try {
       const token = getAuthToken();
-      const res = await fetch('/api/admin/students/export', {
+      const res = await fetch(resolveApiUrl('/api/admin/students/export'), {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });

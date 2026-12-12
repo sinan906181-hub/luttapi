@@ -25,6 +25,7 @@ import {
 import {
   generateId,
   hashPassword,
+  hashToken,
   isValidAdmissionNumber,
   isValidHexColor,
   isValidName,
@@ -532,9 +533,7 @@ export function createApiRouter(): express.Router {
         : (req.cookies?.['mc_session'] as string | undefined);
 
     if (rawToken) {
-      import('./security.ts').then(({ hashToken }) => {
-        db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(rawToken));
-      });
+      db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(rawToken));
     }
     clearSessionCookie(res, req);
     res.json({ ok: true });
