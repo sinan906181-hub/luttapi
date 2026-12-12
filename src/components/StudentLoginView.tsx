@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, HelpCircle, Lock, User, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, HelpCircle, Lock, RefreshCw, User, UserPlus } from 'lucide-react';
 import { apiFetch, ApiError, setAuthToken } from '../lib/api';
 import type { AppSettings, AuthUser } from '../types';
 import { BrandLogo } from './Avatar';
@@ -7,12 +7,18 @@ import { BrandLogo } from './Avatar';
 interface StudentLoginViewProps {
   settings: AppSettings;
   noticeBanner?: string | null;
+  connectionError?: string | null;
+  retryingConnection?: boolean;
+  onRetryConnection?: () => Promise<void> | void;
   onSuccess: (user: AuthUser) => void;
 }
 
 export function StudentLoginView({
   settings,
   noticeBanner,
+  connectionError,
+  retryingConnection,
+  onRetryConnection,
   onSuccess,
 }: StudentLoginViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -139,12 +145,23 @@ export function StudentLoginView({
             </div>
           )}
 
-          {error && (
+          {(connectionError || error) && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300"
+              className="mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300 space-y-2"
             >
-              {error}
+              <p>{error || connectionError}</p>
+              {connectionError && onRetryConnection && (
+                <button
+                  type="button"
+                  onClick={() => void onRetryConnection()}
+                  disabled={retryingConnection}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-200 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${retryingConnection ? 'animate-spin' : ''}`} />
+                  <span>{retryingConnection ? 'Checking Connection...' : 'Retry Connection'}</span>
+                </button>
+              )}
             </div>
           )}
 

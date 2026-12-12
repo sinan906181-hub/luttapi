@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, Shield } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, RefreshCw, Shield } from 'lucide-react';
 import { apiFetch, ApiError, setAuthToken } from '../lib/api';
 import type { AppSettings, AuthUser } from '../types';
 import { BrandLogo } from './Avatar';
@@ -29,29 +29,34 @@ export function AdminLoginView({
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [connectionFailed, setConnectionFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    apiFetch<AdminStatus>('/api/auth/admin/status')
-      .then((res) => {
-        if (!active) return;
-        setStatus(res);
-        setEmail(res.email);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : 'Unable to reach the MAGIC CHAT backend server.'
-        );
-        setStatus({ configured: true, email: 'admin@gmail.com', envManaged: false });
-      });
-    return () => {
-      active = false;
-    };
+  const checkAdminStatus = useCallback(async () => {
+    setRetrying(true);
+    try {
+      const res = await apiFetch<AdminStatus>('/api/auth/admin/status');
+      setStatus(res);
+      setEmail(res.email);
+      setConnectionFailed(false);
+      setError(null);
+    } catch (err) {
+      setConnectionFailed(true);
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reach the MAGIC CHAT backend server.'
+      );
+      setStatus({ configured: true, email: 'admin@gmail.com', envManaged: false });
+    } finally {
+      setRetrying(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void checkAdminStatus();
+  }, [checkAdminStatus]);
 
   async function handleAdminLogin(e: FormEvent) {
     e.preventDefault();
@@ -164,9 +169,20 @@ export function AdminLoginView({
           {error && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300"
+              className="mb-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300 space-y-2"
             >
-              {error}
+              <p>{error}</p>
+              {connectionFailed && (
+                <button
+                  type="button"
+                  onClick={() => void checkAdminStatus()}
+                  disabled={retrying}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-200 hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
+                  <span>{retrying ? 'Checking Connection...' : 'Retry Connection'}</span>
+                </button>
+              )}
             </div>
           )}
 

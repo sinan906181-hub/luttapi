@@ -8,7 +8,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { StudentChatApp } from './components/StudentChatApp';
 import { StudentLoginView } from './components/StudentLoginView';
-import { apiFetch, setAuthToken } from './lib/api';
+import { apiFetch, ApiError, setAuthToken } from './lib/api';
 import { applyThemeToDocument, DEFAULT_APP_SETTINGS } from './lib/theme';
 import { realtimeClient } from './lib/ws';
 import type { AppSettings, AuthUser } from './types';
@@ -63,6 +63,8 @@ function MagicChatShell() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [retryingConnection, setRetryingConnection] = useState(false);
 
   const navigate = useCallback((nextPath: '/' | '/admin' | '/admin/login') => {
     setRoute((prev) => {
@@ -90,34 +92,43 @@ function MagicChatShell() {
     return () => mq.removeEventListener('change', onSchemeChange);
   }, [settings]);
 
-  useEffect(() => {
-    let active = true;
+  const hydrate = useCallback(async () => {
+    try {
+      const pubRes = await apiFetch<{ settings: AppSettings }>('/api/public/settings');
+      setSettings(pubRes.settings);
+      setConnectionError(null);
 
-    async function hydrate() {
-      try {
-        const [pubRes, meRes] = await Promise.all([
-          apiFetch<{ settings: AppSettings }>('/api/public/settings').catch(() => null),
-          apiFetch<{ user: AuthUser }>('/api/auth/me').catch(() => null),
-        ]);
-
-        if (!active) return;
-
-        if (pubRes?.settings) {
-          setSettings(pubRes.settings);
-        }
-        if (meRes?.user) {
-          setUser(meRes.user);
-        }
-      } finally {
-        if (active) setBootstrapping(false);
+      const meRes = await apiFetch<{ user: AuthUser }>('/api/auth/me').catch(() => null);
+      if (meRes?.user) {
+        setUser(meRes.user);
+      }
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setConnectionError(err.message);
+      } else {
+        setConnectionError('Unable to reach the MAGIC CHAT backend server.');
       }
     }
+  }, []);
 
-    hydrate();
+  useEffect(() => {
+    let active = true;
+    hydrate().finally(() => {
+      if (active) setBootstrapping(false);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [hydrate]);
+
+  const handleRetryConnection = useCallback(async () => {
+    setRetryingConnection(true);
+    try {
+      await hydrate();
+    } finally {
+      setRetryingConnection(false);
+    }
+  }, [hydrate]);
 
   // Enforce strict role-based route protection
   useEffect(() => {
@@ -252,8 +263,12 @@ function MagicChatShell() {
     <StudentLoginView
       settings={settings}
       noticeBanner={noticeBanner}
+      connectionError={connectionError}
+      retryingConnection={retryingConnection}
+      onRetryConnection={handleRetryConnection}
       onSuccess={(studentUser) => {
         setNoticeBanner(null);
+        setConnectionError(null);
         setUser(studentUser);
         navigate('/');
       }}
